@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<title>カニ電子野帳</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<link rel="stylesheet" href="style.css">
+<script src="app.js" defer></script>
+</head>
+
+<body>
+
+<h2>カニ電子野帳</h2>
+
+<!-- 操作ガイド -->
+<div class="section">
+  <div class="guide" id="guideMsg">曳網開始を押してください</div>
+  <button id="btnStart" class="start">曳網開始</button>
+  <button id="btnEnd" class="end" disabled>曳網終了</button>
+</div>
+
+<!-- 入力 -->
+<div class="section">
+  <h3 id="netTitle">網入れ回数：1回目</h3>
+
+  <label>カタガニ(枚)
+    <input type="number" id="katagani" min="0" step="1" value="0">
+  </label>
+
+  <label>クロコ・ミズガニ(枚)
+    <input type="number" id="kuroko" min="0" step="1" value="0">
+  </label>
+
+  <label class="discard">投棄 クロコ(枚)
+    <input type="number" id="d_kuroko" min="0" step="1" value="0">
+  </label>
+
+  <label class="discard">投棄 アカコ(枚)
+    <input type="number" id="d_akako" min="0" step="1" value="0">
+  </label>
+
+  <label class="discard">投棄 マンジュウ(枚)
+    <input type="number" id="d_manjyu" min="0" step="1" value="0">
+  </label>
+
+  <label>狙い魚種
+    <input type="text" id="target">
+  </label>
+
+  <button id="btnSave" class="save" disabled>
+    <span id="saveLabel">1回目の網を記録</span>
+  </button>
+</div>
+
+<!-- ログ一覧 -->
+<div class="section">
+  <h3>記録済みログ</h3>
+  <div id="logList">まだ記録がありません</div>
+</div>
+
+<!-- 提出 -->
+<div class="section">
+  <button id="btnSubmit" class="save">野帳提出（Gmail送信）</button>
+</div>
+
+</body>
+</html>
