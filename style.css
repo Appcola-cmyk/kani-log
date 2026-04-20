@@ -1,79 +1,105 @@
 body {
-  font-family: system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
-  background: #f5f6f7;
-  padding: 12px;
   margin: 0;
+  background: #111;
+  color: #eee;
+  font-family: sans-serif;
+  font-size: 24px;
 }
 
-h2 {
-  margin-top: 0;
+header {
+  padding: 18px;
+  border-bottom: 2px solid #333;
 }
 
-.section {
-  background: #ffffff;
-  padding: 14px;
-  margin-bottom: 12px;
-  border-radius: 10px;
-}
+h2 { font-size: 32px; }
+h3 { font-size: 28px; margin-top: 28px; }
 
-button {
-  font-size: 18px;
-  padding: 12px;
-  width: 100%;
-  margin-top: 8px;
+.buttons button {
+  font-size: 26px;
+  padding: 18px 28px;
+  margin-right: 10px;
   border: none;
-  border-radius: 8px;
+  border-radius: 14px;
+  font-weight: bold;
 }
 
-button:disabled {
-  background: #cccccc;
-  color: #666666;
+.buttons button:disabled { opacity: 0.35; }
+
+.buttons button:nth-child(1){background:#2e7d32;color:#fff;}
+.buttons button:nth-child(2){background:#ef6c00;color:#fff;}
+.buttons button:nth-child(3){background:#c62828;color:#fff;}
+
+main { padding: 24px; }
+
+/* 銘柄 */
+.box-grid { display: grid; gap: 18px; }
+
+.box-row {
+  display: grid;
+  grid-template-columns:
+    110px
+    70px 120px 70px 60px
+    70px 120px 70px 60px;
+  align-items: center;
+  gap: 10px;
 }
 
-.start {
-  background: #2e7d32;
-  color: #ffffff;
+.label { font-size: 32px; font-weight: bold; }
+.unit  { font-size: 26px; }
+
+.box-row input {
+  font-size: 36px;
+  height: 80px;
+  text-align: center;
+  border-radius: 12px;
+  border: none;
 }
 
-.end {
-  background: #c62828;
-  color: #ffffff;
+.box-row button {
+  font-size: 34px;
+  height: 80px;
+  width: 70px;
+  border-radius: 12px;
 }
 
-.save {
-  background: #1565c0;
-  color: #ffffff;
-}
-
-input {
-  font-size: 18px;
+/* テーブル */
+table {
   width: 100%;
-  padding: 8px;
-  margin-top: 4px;
-  box-sizing: border-box;
+  border-collapse: collapse;
+  margin-top: 24px;
 }
 
-label {
-  display: block;
-  margin-top: 10px;
+th, td {
+  border: 1px solid #555;
+  padding: 10px;
+  text-align: center;
 }
 
-.discard {
-  color: #c62828;
-  font-weight: bold;
+table.compact th,
+table.compact td {
+  font-size: 24px;
 }
 
-.guide {
-  font-weight: bold;
-  margin-bottom: 6px;
+.catch-box {
+  display: grid;
+  grid-template-columns: 50px 90px 50px;
+  gap: 6px;
+  justify-content: center;
 }
 
-.log-item {
-  border-bottom: 1px solid #dddddd;
-  padding: 6px 0;
-  font-size: 14px;
+.catch-box input {
+  font-size: 34px;
+  height: 60px;
+  border-radius: 10px;
+  border: none;
 }
 
-.log-discard {
-  color: #c62828;
+.catch-box button {
+  font-size: 30px;
+  height: 60px;
+  width: 50px;
+}
+
+table.compact input[type="checkbox"] {
+  transform: scale(1.5);
 }

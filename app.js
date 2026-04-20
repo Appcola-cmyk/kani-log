@@ -1,196 +1,210 @@
-/* =====================
-   状態管理
-===================== */
-let state = "idle";   // idle → towing → ended
-let netCount = 1;
-let logs = [];
+const STORAGE_KEY = "surumeika_log_final";
 
-let towStart = null;
-let towEnd = null;
+let state = "idle";
+let operationStartTime = null;
+let positionLogs = [];
+let timerId = null;
 
-/* =====================
-   DOM取得
-===================== */
-const btnStart  = document.getElementById("btnStart");
-const btnEnd    = document.getElementById("btnEnd");
-const btnSave   = document.getElementById("btnSave");
-const btnSubmit = document.getElementById("btnSubmit");
+/* ===== ボタン ===== */
+const startBtn = document.getElementById("startBtn");
+const stopBtn  = document.getElementById("stopBtn");
+const endBtn   = document.getElementById("endBtn");
 
-const guideMsg  = document.getElementById("guideMsg");
-const netTitle  = document.getElementById("netTitle");
-const saveLabel = document.getElementById("saveLabel");
-const logList   = document.getElementById("logList");
+startBtn.onclick = startOperation;
+stopBtn.onclick  = stopOperation;
+endBtn.onclick   = endOperation;
 
-/* =====================
-   UI更新
-===================== */
-function updateUI() {
-  netTitle.textContent = `網入れ回数：${netCount}回目`;
-  saveLabel.textContent = `${netCount}回目の網を記録`;
-
-  btnStart.disabled = state !== "idle";
-  btnEnd.disabled   = state !== "towing";
-  btnSave.disabled  = state !== "ended";
-
-  if (state === "idle") {
-    guideMsg.textContent = "曳網開始を押してください";
-  } else if (state === "towing") {
-    guideMsg.textContent = "曳網終了を押してください";
-  } else {
-    guideMsg.textContent = "内容を確認して「網を記録」を押してください";
-  }
+/* ===== ボタン制御 ===== */
+function updateButtons(){
+  startBtn.disabled = state !== "idle";
+  stopBtn.disabled  = state !== "operating";
+  endBtn.disabled   = state !== "stopped";
 }
 
-/* =====================
-   入力リセット
-===================== */
-function resetInputs() {
-  katagani.value = 0;
-  kuroko.value = 0;
-  d_kuroko.value = 0;
-  d_akako.value = 0;
-  d_manjyu.value = 0;
-  target.value = "";
+/* ===== 座標 ===== */
+function toDMS(deg,isLat){
+  if(deg == null) return "--";
+  const a=Math.abs(deg);
+  const d=Math.floor(a);
+  const m=Math.floor((a-d)*60);
+  const s=(((a-d)*60-m)*60).toFixed(1);
+  const dir=isLat?(deg>=0?"N":"S"):(deg>=0?"E":"W");
+  return `${d}°${m}′${s}″${dir}`;
 }
 
-/* =====================
-   曳網開始
-===================== */
-btnStart.addEventListener("click", () => {
-  navigator.geolocation.getCurrentPosition(pos => {
-    towStart = {
-      time: new Date().toTimeString().slice(0, 8),
-      lat: pos.coords.latitude,
-      lon: pos.coords.longitude
+function logPosition(type){
+  navigator.geolocation.getCurrentPosition(p=>{
+    const lat=toDMS(p.coords.latitude,true);
+    const lon=toDMS(p.coords.longitude,false);
+    document.getElementById("lat").textContent=lat;
+    document.getElementById("lon").textContent=lon;
+    positionLogs.push({time:new Date().toLocaleString(),type,lat,lon});
+    save();
+  });
+}
+
+/* ===== 30分 ===== */
+function start30minTimer(){
+  clearTimeout(timerId);
+  if(state!=="operating")return;
+
+  const n=new Date(),t=new Date(n);
+  if(n.getMinutes()<30)t.setMinutes(30,0,0);
+  else t.setHours(n.getHours()+1,0,0,0);
+
+  timerId=setTimeout(()=>{
+    logPosition("30min");
+    start30minTimer();
+  },t-n);
+}
+
+/* ===== 銘柄入力（★修正済み） ===== */
+function initBoxButtons(){
+  document.querySelectorAll(".box-row").forEach(r=>{
+    const box = r.querySelector("input.box"); // ← 必ず input
+    const hai = r.querySelector("input.hai");
+
+    r.querySelector("button.down.box").onclick = ()=>{
+      box.value = Math.max(0, Number(box.value) - 1);
+      save();
     };
-    state = "towing";
-    updateUI();
-  }, () => {
-    alert("位置情報が取得できません（開始）");
-  });
-});
-
-/* =====================
-   曳網終了
-===================== */
-btnEnd.addEventListener("click", () => {
-  navigator.geolocation.getCurrentPosition(pos => {
-    towEnd = {
-      time: new Date().toTimeString().slice(0, 8),
-      lat: pos.coords.latitude,
-      lon: pos.coords.longitude
+    r.querySelector("button.up.box").onclick = ()=>{
+      box.value = Number(box.value) + 1;
+      save();
     };
-    state = "ended";
-    updateUI();
-  }, () => {
-    alert("位置情報が取得できません（終了）");
+    r.querySelector("button.down.hai").onclick = ()=>{
+      hai.value = Math.max(0, Number(hai.value) - 1);
+      save();
+    };
+    r.querySelector("button.up.hai").onclick = ()=>{
+      hai.value = Number(hai.value) + 1;
+      save();
+    };
   });
-});
-
-/* =====================
-   ログ記録
-===================== */
-btnSave.addEventListener("click", () => {
-  if (!towStart || !towEnd) {
-    alert("曳網開始と終了を行ってください");
-    return;
-  }
-
-  const log = {
-    net_count: netCount,
-
-    start_time: towStart.time,
-    start_lat: towStart.lat,
-    start_lon: towStart.lon,
-
-    end_time: towEnd.time,
-    end_lat: towEnd.lat,
-    end_lon: towEnd.lon,
-
-    katagani: Number(katagani.value),
-    kuroko: Number(kuroko.value),
-    discard_kuroko: Number(d_kuroko.value),
-    discard_akako: Number(d_akako.value),
-    discard_manjyu: Number(d_manjyu.value),
-    target: target.value
-  };
-
-  logs.push(log);
-  addLogView(log);
-
-  netCount++;
-  state = "idle";
-  towStart = null;
-  towEnd = null;
-
-  resetInputs();
-  updateUI();
-});
-
-/* =====================
-   ログ表示（位置も確認可）
-===================== */
-function addLogView(l) {
-  if (logs.length === 1) {
-    logList.innerHTML = "";
-  }
-
-  const div = document.createElement("div");
-  div.className = "log-item";
-  div.innerHTML =
-    `<b>${l.net_count}回目</b> ${l.start_time}-${l.end_time}<br>` +
-    `開始: ${l.start_lat.toFixed(4)}, ${l.start_lon.toFixed(4)}<br>` +
-    `終了: ${l.end_lat.toFixed(4)}, ${l.end_lon.toFixed(4)}<br>` +
-    `漁獲：カタ${l.katagani} クロ${l.kuroko}<br>` +
-    `<span class="log-discard">投棄：クロ${l.discard_kuroko} ` +
-    `アカ${l.discard_akako} マン${l.discard_manjyu}</span>`;
-
-  logList.appendChild(div);
 }
 
-/* =====================
-   野帳提出（Gmail作成）
-===================== */
-btnSubmit.addEventListener("click", () => {
-  if (logs.length === 0) {
-    alert("ログがありません");
-    return;
+/* ===== テーブル ===== */
+function generateTable(){
+  const tb=document.querySelector("#timeTable tbody");
+  tb.innerHTML="";
+  const base=new Date(); base.setMinutes(0,0,0);
+
+  for(let i=0;i<12;i++){
+    const h=new Date(base); h.setHours(base.getHours()+i);
+    const tr=document.createElement("tr");
+    tr.innerHTML=`
+      <td>${h.getHours().toString().padStart(2,"0")}</td>
+      <td><input type="checkbox"></td>
+      <td class="catch-box"><button>▼</button><input value="0" readonly><button>▲</button></td>
+      <td><input type="checkbox"></td>
+      <td><input type="checkbox"></td>
+      <td><input type="checkbox"></td>
+    `;
+    const cnt=tr.querySelector("input[readonly]");
+    tr.querySelectorAll("button")[0].onclick=()=>{cnt.value=Math.max(0,+cnt.value-1);save();};
+    tr.querySelectorAll("button")[1].onclick=()=>{cnt.value=+cnt.value+1;save();};
+    tr.querySelectorAll("input[type=checkbox]").forEach(c=>c.onchange=save);
+    tb.appendChild(tr);
   }
+}
 
-  // CSV作成（緯度経度込み）
-  let csv =
-    "net_count," +
-    "start_time,start_lat,start_lon," +
-    "end_time,end_lat,end_lon," +
-    "katagani_mai,kuroko_mizugani_mai," +
-    "discard_kuroko_mai,discard_akako_mai,discard_manjyu_mai\n";
+/* ===== 操業 ===== */
+function startOperation(){
+  state="operating";
+  operationStartTime=new Date();
+  document.getElementById("status").textContent=
+    `${operationStartTime.getHours()}時${operationStartTime.getMinutes().toString().padStart(2,"0")}分から記録中`;
+  generateTable();
+  logPosition("ON");
+  start30minTimer();
+  updateButtons();
+  save();
+}
 
-  logs.forEach(l => {
-    csv +=
-      `${l.net_count},` +
-      `${l.start_time},${l.start_lat},${l.start_lon},` +
-      `${l.end_time},${l.end_lat},${l.end_lon},` +
-      `${l.katagani},${l.kuroko},` +
-      `${l.discard_kuroko},${l.discard_akako},${l.discard_manjyu}\n`;
+function stopOperation(){
+  state="stopped";
+  document.getElementById("status").textContent="操業終了";
+  clearTimeout(timerId);
+  logPosition("OFF");
+  updateButtons();
+  save();
+}
+
+/* ===== 提出 ===== */
+function endOperation(){
+  state="ended";
+
+  const d=JSON.parse(localStorage.getItem(STORAGE_KEY));
+  const lines=[];
+  lines.push("■ スルメイカ操業ログ\n");
+
+  lines.push("【銘柄別】");
+  d.boxes.forEach(b=>{
+    const sum=b.box*b.size+b.hai;
+    lines.push(`${b.label}：${b.box}箱 ${b.hai}杯（${sum}杯）`);
   });
 
-  const subject = encodeURIComponent("カニ電子野帳 提出");
-  const body = encodeURIComponent(csv);
+  lines.push("\n【時間帯別】");
+  d.table.forEach(r=>{
+    lines.push(`${r.time} 主:${r.main?"◯":"-"} 台数:${r.machine} イルカ:${r.iruka?"◯":"-"} サバ:${r.saba?"◯":"-"} イワシ:${r.iwashi?"◯":"-"}`);
+  });
 
-  // 提出先アドレスに変更
-  window.location.href =
-    `mailto:submit@example.com?subject=${subject}&body=${body}`;
+  lines.push("\n【位置ログ】");
+  d.positionLogs.forEach(p=>{
+    lines.push(`${p.time} [${p.type}] ${p.lat} / ${p.lon}`);
+  });
 
-  // 初期化
-  logs = [];
-  netCount = 1;
-  state = "idle";
-  logList.innerHTML = "まだ記録がありません";
-  resetInputs();
-  updateUI();
-});
+  window.location.href=
+    "mailto:alh840011998@gmail.com"+
+    "?subject="+encodeURIComponent("【電子野帳】スルメイカ操業")+
+    "&body="+encodeURIComponent(lines.join("\n"));
 
-/* =====================
-   初期化
-===================== */
-updateUI();
+  localStorage.removeItem(STORAGE_KEY);
+  updateButtons();
+}
+
+/* ===== 保存 ===== */
+function save(){
+  localStorage.setItem(STORAGE_KEY,JSON.stringify({
+    state,
+    operationStartTime,
+    positionLogs,
+    boxes:[...document.querySelectorAll(".box-row")].map(r=>({
+      label:r.querySelector(".label").textContent,
+      size:+r.dataset.size,
+      box:+r.querySelector("input.box").value,
+      hai:+r.querySelector("input.hai").value
+    })),
+    table:[...document.querySelectorAll("#timeTable tbody tr")].map(tr=>({
+      time:tr.cells[0]?.textContent,
+      main:tr.cells[1]?.querySelector("input")?.checked,
+      machine:tr.querySelector("input[readonly]")?.value,
+      iruka:tr.cells[3]?.querySelector("input")?.checked,
+      saba:tr.cells[4]?.querySelector("input")?.checked,
+      iwashi:tr.cells[5]?.querySelector("input")?.checked
+    }))
+  }));
+}
+
+/* ===== 起動 ===== */
+window.onload=()=>{
+  initBoxButtons();
+  const raw=localStorage.getItem(STORAGE_KEY);
+  if(raw){
+    const d=JSON.parse(raw);
+    state=d.state;
+    operationStartTime=d.operationStartTime?new Date(d.operationStartTime):null;
+    positionLogs=d.positionLogs||[];
+    if(state==="operating"){
+      document.getElementById("status").textContent=
+        `${operationStartTime.getHours()}時${operationStartTime.getMinutes().toString().padStart(2,"0")}分から記録継続中`;
+      generateTable();
+      start30minTimer();
+    }
+    if(state==="stopped"){
+      document.getElementById("status").textContent="操業終了";
+      generateTable();
+    }
+  }
+  updateButtons();
+};
